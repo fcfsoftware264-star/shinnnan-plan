@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>信男任務提醒</title>
+<style>
+:root{--main:#2E7D5B;--main-d:#1F5C41;--main-l:#E6F2EC;--bg:#F5F7F6;--card:#fff;--text:#1d2b25;--sub:#6b7b76;--red:#C0392B;--amber:#E0A030;--line:#e1e8e4}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:15px;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--main);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:17px;font-weight:600}
+#who{font-size:13px;opacity:.9}
+main{padding:12px 16px calc(84px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;border:0;background:none;padding:8px 2px 7px;font-size:12px;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit}
+nav button span.i{font-size:20px;line-height:1}
+nav button.on{color:var(--main);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.id{font-weight:700;color:var(--main)}
+.chip{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--main-l);color:var(--main-d)}
+.title{margin:6px 0;line-height:1.45}
+.meta{font-size:13px;color:var(--sub)}
+.b{font-size:12px;padding:2px 8px;border-radius:99px;color:#fff}
+.b.red{background:var(--red)}.b.amber{background:var(--amber)}
+.st{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--sub)}
+.st.s2{background:#fff7e0;border-color:#f0d58a;color:#8a6200}
+.st.s3{background:#e3f4ea;border-color:#a9d8bd;color:var(--main-d)}
+.st.s4{background:#fdeaea;border-color:#f1b5b0;color:var(--red)}
+.bar{height:8px;background:#e8eeeb;border-radius:99px;overflow:hidden;margin:8px 0 2px}
+.bar i{display:block;height:100%;background:var(--main)}
+.btn{border:0;background:var(--main);color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;font-family:inherit;cursor:pointer}
+.btn.o{background:#fff;color:var(--main);border:1px solid var(--main)}
+.btn:disabled{opacity:.45}
+.btn.full{width:100%;padding:12px;font-size:15px}
+.chips{display:flex;gap:8px;margin:2px 0 10px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:13px;font-family:inherit;color:var(--sub)}
+.chips button.on{background:var(--main);border-color:var(--main);color:#fff}
+label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
+select,textarea,input[type=text]{width:100%;font-size:15px;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
+input[type=range]{width:100%;accent-color:var(--main)}
+h2{font-size:16px;margin:4px 0 10px}
+.empty{text-align:center;color:var(--sub);padding:28px 8px}
+.warn{background:#fff7e0;border:1px solid #f0d58a;color:#7a5a00;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.5}
+.err{background:#fdeaea;border:1px solid #f1b5b0;color:var(--red);border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.grid .card{margin:0;text-align:center;padding:10px 4px}
+.grid b{display:block;font-size:22px}
+.grid span{font-size:12px;color:var(--sub)}
+#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(30,40,35,.92);color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90%}
+#toast.on{opacity:1}
+.guide{line-height:1.8;font-size:14px}
+.spin{text-align:center;color:var(--sub);padding:40px 0}
+</style>
+</head>
+<body>
+<header><h1>信男任務提醒</h1><div id="who"></div></header>
+<main id="app"><div class="spin">載入中…</div></main>
+<nav id="tabs"></nav>
+<div id="toast"></div>
+<noscript>請開啟 JavaScript。</noscript>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+const LIFF_ID = '2012898289-f1mYOKU7';
+const API = 'https://script.google.com/macros/s/AKfycbyZHST1rnioB0XHo-F_awDdqjZcBfVlPm09Zt7yDJK5QzvGzR-9WQlpHw72az-bCu0X/exec';
+const TABS = [
+  { v: 'tasks', t: '我的任務', i: '✅' },
+  { v: 'report', t: '回報進度', i: '📝' },
+  { v: 'overview', t: '進度總覽', i: '📊' },
+  { v: 'bind', t: '綁定身分', i: '🔗' }
+];
+const STATUSES = ['未開始', '進行中', '已完成', '延誤'];
+const state = { me: null, view: 'tasks', tasks: [], all: false, filter: 'open', sel: '', names: null, ov: null, ovFilter: 'all', ovOwner: '' };
+
+const $ = (s) => document.querySelector(s);
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+let toastTimer;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2200); }
+
+async function api(action, params) {
+  const token = liff.getIDToken();
+  if (!token) { const e = new Error('取不到登入資訊，請關閉後重新開啟'); e.code = 'AUTH'; throw e; }
+  const q = new URLSearchParams(Object.assign({ action: action, id_token: token }, params || {}));
+  const r = await fetch(API + '?' + q.toString());
+  const j = await r.json();
+  if (!j.ok) { const e = new Error(j.error || '發生錯誤'); e.code = j.code; throw e; }
+  return j;
+}
+
+function getView() {
+  const p = new URLSearchParams(location.search);
+  let v = p.get('view');
+  if (!v && p.get('liff.state')) {
+    try { v = new URLSearchParams(decodeURIComponent(p.get('liff.state')).replace(/^\?/, '')).get('view'); } catch (e) {}
+  }
+  return TABS.some((t) => t.v === v) ? v : 'tasks';
+}
+
+function showError(e) {
+  $('#app').innerHTML = '<div class="err">' + esc(e.message || e) + '</div><button class="btn full" onclick="location.reload()">重新載入</button>';
+}
+
+async function loadMe() {
+  try {
+    const j = await api('me', { all: state.all ? 1 : 0 });
+    state.me = j; state.tasks = j.tasks;
+    $('#who').textContent = j.name + (j.isAdmin ? '（管理者）' : '');
+  } catch (e) {
+    if (e.code === 'UNBOUND') { state.me = null; $('#who').textContent = '尚未綁定'; } else throw e;
+  }
+}
+
+function renderTabs() {
+  const list = state.me ? TABS : TABS.filter((t) => t.v === 'bind');
+  $('#tabs').innerHTML = list.map((t) => '<button data-v="' + t.v + '" class="' + (state.view === t.v ? 'on' : '') + '"><span class="i">' + t.i + '</span>' + t.t + '</button>').join('');
+  $('#tabs').querySelectorAll('button').forEach((b) => b.onclick = () => go(b.dataset.v));
+}
+
+function go(v) {
+  state.view = v;
+  try { history.replaceState(null, '', location.pathname + '?view=' + v); } catch (e) {}
+  render();
+  window.scrollTo(0, 0);
+}
+
+async function render() {
+  if (!state.me && state.view !== 'bind') state.view = 'bind';
+  renderTabs();
+  try {
+    if (state.view === 'tasks') await viewTasks();
+    else if (state.view === 'report') await viewReport();
+    else if (state.view === 'overview') await viewOverview();
+    else await viewBind();
+  } catch (e) { showError(e); }
+}
+
+/* ---------- 共用元件 ---------- */
+function dueBadge(t) {
+  if (t.status === '已完成' || t.daysLeft == null) return '';
+  if (t.daysLeft < 0) return '<span class="b red">逾期 ' + (-t.daysLeft) + ' 天</span>';
+  if (t.daysLeft <= 3) return '<span class="b amber">' + (t.daysLeft === 0 ? '今天到期' : '剩 ' + t.daysLeft + ' 天') + '</span>';
+  return '';
+}
+function stCls(s) { return 'st s' + (STATUSES.indexOf(s) + 1); }
+function sortTasks(a) {
+  return a.slice().sort((x, y) => (x.status === '已完成') - (y.status === '已完成') || String(x.due).localeCompare(String(y.due)) || x.id.localeCompare(y.id));
+}
+function adminToggle() {
+  if (!state.me || !state.me.isAdmin) return '';
+  return '<div class="chips"><button id="allBtn" class="' + (state.all ? 'on' : '') + '">' + (state.all ? '顯示：全部人的任務' : '顯示：只看我的任務') + '（點此切換）</button></div>';
+}
+function bindAdminToggle(after) {
+  const b = $('#allBtn'); if (!b) return;
+  b.onclick = async () => { state.all = !state.all; $('#app').innerHTML = '<div class="spin">載入中…</div>'; try { await loadMe(); after(); } catch (e) { showError(e); } };
+}
+
+/* ---------- 我的任務 ---------- */
+async function viewTasks() {
+  const f = state.filter;
+  let list = sortTasks(state.tasks);
+  if (f === 'open') list = list.filter((t) => t.status !== '已完成');
+  if (f === 'late') list = list.filter((t) => t.overdue);
+  const open = state.tasks.filter((t) => t.status !== '已完成').length;
+  let h = adminToggle();
+  h += '<div class="chips">' + [['open', '未完成'], ['late', '逾期'], ['all', '全部']].map((x) => '<button data-f="' + x[0] + '" class="' + (f === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
+  h += '<div class="meta" style="margin:0 2px 8px">共 ' + state.tasks.length + ' 項，未完成 ' + open + ' 項</div>';
+  if (!list.length) h += '<div class="empty">' + (f === 'late' ? '沒有逾期任務，太棒了！' : '沒有符合的任務') + '</div>';
+  h += list.map((t) => {
+    return '<div class="card" data-id="' + esc(t.id) + '"><div class="row"><span class="id">' + esc(t.id) + '</span><span class="chip">' + esc(t.goal) + '</span>' +
+      (state.all ? '<span class="chip">' + esc(t.owner) + '</span>' : '') + dueBadge(t) + '<span class="' + stCls(t.status) + '" style="margin-left:auto">' + esc(t.status) + '</span></div>' +
+      '<div class="title">' + esc(t.title) + '</div><div class="meta">截止 ' + esc(t.due) + '　完成度 ' + t.pct + '%</div>' +
+      '<div class="bar"><i style="width:' + t.pct + '%"></i></div>' +
+      '<div class="row" style="margin-top:8px">' +
+      (t.status !== '進行中' && t.status !== '已完成' ? '<button class="btn o" data-act="進行中">改為進行中</button>' : '') +
+      (t.status !== '已完成' ? '<button class="btn" data-act="已完成">標記已完成</button>' : '<span class="meta">已完成 ✔</span>') +
+      '</div></div>';
+  }).join('');
+  $('#app').innerHTML = h;
+  bindAdminToggle(viewTasks);
+  document.querySelectorAll('.chips button[data-f]').forEach((b) => b.onclick = () => { state.filter = b.dataset.f; viewTasks(); });
+  document.querySelectorAll('.card button[data-act]').forEach((b) => b.onclick = async () => {
+    const id = b.closest('.card').dataset.id;
+    if (b.dataset.act === '已完成' && !confirm('確定把 ' + id + ' 標記為已完成？')) return;
+    b.disabled = true;
+    try {
+      const j = await api('update', { id: id, status: b.dataset.act });
+      const i = state.tasks.findIndex((t) => t.id === id);
+      if (i >= 0) state.tasks[i] = j.task;
+      toast(id + ' 已改為' + b.dataset.act);
+      viewTasks();
+    } catch (e) { toast(e.message); b.disabled = false; }
+  });
+}
+
+/* ---------- 回報進度 ---------- */
+async function viewReport() {
+  const list = sortTasks(state.tasks);
+  if (!list.length) { $('#app').innerHTML = adminToggle() + '<div class="empty">目前沒有任務</div>'; bindAdminToggle(viewReport); return; }
+  if (!state.sel || !list.some((t) => t.id === state.sel)) state.sel = list[0].id;
+  const t = list.find((x) => x.id === state.sel);
+  let h = adminToggle() + '<div class="card"><h2>回報進度</h2><label>選擇任務</label><select id="sel">' +
+    list.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === state.sel ? ' selected' : '') + '>' + esc(x.id) + '｜' + esc(x.title.slice(0, 22)) + (x.status === '已完成' ? '（已完成）' : '') + '</option>').join('') + '</select>' +
+    '<div class="title" style="margin-top:10px">' + esc(t.title) + '</div><div class="meta">截止 ' + esc(t.due) + (state.all ? '　負責人 ' + esc(t.owner) : '') + '</div>' +
+    '<label>完成度：<b id="pv">' + t.pct + '</b>%</label><input type="range" id="pct" min="0" max="100" step="5" value="' + t.pct + '">' +
+    '<label>狀態</label><select id="stat">' + STATUSES.map((s) => '<option' + (s === t.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>' +
+    '<label>一句備註</label><textarea id="note" rows="3" maxlength="200" placeholder="例如：已寄樣、等客戶回覆">' + esc(t.note) + '</textarea>' +
+    (t.updated ? '<div class="meta" style="margin-top:6px">最後更新：' + esc(t.updated) + '</div>' : '') +
+    '<div style="margin-top:14px"><button class="btn full" id="save">儲存回報</button></div></div>';
+  $('#app').innerHTML = h;
+  bindAdminToggle(viewReport);
+  $('#sel').onchange = (e) => { state.sel = e.target.value; viewReport(); };
+  $('#pct').oninput = (e) => { $('#pv').textContent = e.target.value; };
+  $('#save').onclick = async () => {
+    const b = $('#save'); b.disabled = true;
+    try {
+      const j = await api('update', { id: t.id, pct: $('#pct').value, status: $('#stat').value, note: $('#note').value });
+      const i = state.tasks.findIndex((x) => x.id === t.id);
+      if (i >= 0) state.tasks[i] = j.task;
+      toast('已儲存 ' + t.id + ' 的回報');
+      viewReport();
+    } catch (e) { toast(e.message); b.disabled = false; }
+  };
+}
+
+/* ---------- 進度總覽 ---------- */
+async function viewOverview() {
+  if (!state.me.isAdmin) { $('#app').innerHTML = '<div class="warn">此功能僅限管理者。</div>'; return; }
+  $('#app').innerHTML = '<div class="spin">載入中…</div>';
+  state.ov = await api('overview');
+  drawOverview();
+}
+function drawOverview() {
+  const ov = state.ov; const all = ov.tasks;
+  const total = all.length, done = all.filter((t) => t.status === '已完成').length, late = all.filter((t) => t.overdue).length;
+  let list = sortTasks(all);
+  if (state.ovFilter === 'late') list = list.filter((t) => t.overdue);
+  if (state.ovFilter === 'open') list = list.filter((t) => t.status !== '已完成');
+  if (state.ovOwner) list = list.filter((t) => t.owner === state.ovOwner);
+  const owners = Array.from(new Set(all.map((t) => t.owner)));
+  let h = '<div class="grid"><div class="card"><b>' + total + '</b><span>全部任務</span></div><div class="card"><b>' + done + '</b><span>已完成</span></div><div class="card"><b style="color:' + (late ? 'var(--red)' : 'inherit') + '">' + late + '</b><span>逾期</span></div></div>';
+  h += '<div class="card"><h2>各目標進度</h2>' + ov.goals.map((g) =>
+    '<div style="margin-bottom:12px"><div class="row"><b>' + esc(g.id) + '</b><span class="meta" style="flex:1">' + esc(g.name) + '</span><b>' + g.pct + '%</b></div><div class="bar"><i style="width:' + g.pct + '%"></i></div><div class="meta">完成 ' + g.done + '／' + g.total + ' 項' + (g.overdue ? '　<span style="color:var(--red)">逾期 ' + g.overdue + ' 項</span>' : '') + '</div></div>').join('') + '</div>';
+  h += '<div class="chips">' + [['all', '全部'], ['open', '未完成'], ['late', '逾期']].map((x) => '<button data-f="' + x[0] + '" class="' + (state.ovFilter === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
+  h += '<select id="own" style="margin-bottom:10px"><option value="">所有負責人</option>' + owners.map((o) => '<option' + (o === state.ovOwner ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+  if (!list.length) h += '<div class="empty">沒有符合的任務</div>';
+  h += list.map((t) => '<div class="card"><div class="row"><span class="id">' + esc(t.id) + '</span><span class="chip">' + esc(t.goal) + '</span><span class="chip">' + esc(t.owner) + '</span>' + dueBadge(t) + '<span class="' + stCls(t.status) + '" style="margin-left:auto">' + esc(t.status) + '</span></div>' +
+    '<div class="title">' + esc(t.title) + '</div><div class="meta">截止 ' + esc(t.due) + '　完成度 ' + t.pct + '%</div><div class="bar"><i style="width:' + t.pct + '%"></i></div>' +
+    (t.note ? '<div class="meta">備註：' + esc(t.note) + '</div>' : '') + '</div>').join('');
+  $('#app').innerHTML = h;
+  document.querySelectorAll('.chips button[data-f]').forEach((b) => b.onclick = () => { state.ovFilter = b.dataset.f; drawOverview(); });
+  $('#own').onchange = (e) => { state.ovOwner = e.target.value; drawOverview(); };
+}
+
+/* ---------- 綁定身分 ---------- */
+const GUIDE = ['第一次請點「綁定身分」，選擇你是誰。', '「我的任務」可查看任務，並一鍵改為進行中或已完成。', '「回報進度」填完成度％與一句備註。', '選單「本週到期」看本週要完成的任務。', '截止前 3 天起，每天 09:00 會提醒你；逾期也會每天提醒。', '「進度總覽」僅限管理者使用。'];
+async function viewBind() {
+  $('#app').innerHTML = '<div class="spin">載入中…</div>';
+  const j = await api('names');
+  state.names = j.names;
+  let h = '';
+  if (!state.me) h += '<div class="warn">你還沒綁定身分。請從下方名單點選自己的名字（每人綁定一次）。</div>';
+  else h += '<div class="card"><div class="meta">目前綁定身分</div><h2 style="margin:4px 0 0">' + esc(state.me.name) + (state.me.isAdmin ? '（管理者）' : '') + '</h2></div>';
+  h += '<div class="card"><h2>選擇你是誰</h2>' + j.names.map((n) =>
+    '<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><div style="flex:1"><b>' + esc(n.name) + '</b><div class="meta">' + esc(n.title) + '</div></div>' +
+    (n.mine ? '<span class="chip">目前身分</span>' : (n.bound ? '<span class="meta">已被綁定</span>' : '<button class="btn" data-n="' + esc(n.name) + '">我是' + esc(n.name) + '</button>')) + '</div>').join('') + '</div>';
+  h += '<div class="card guide"><h2>使用說明</h2>' + GUIDE.map((g, i) => (i + 1) + '. ' + esc(g)).join('<br>') + '</div>';
+  $('#app').innerHTML = h;
+  document.querySelectorAll('button[data-n]').forEach((b) => b.onclick = async () => {
+    const name = b.dataset.n;
+    if (!confirm('確定你是「' + name + '」嗎？')) return;
+    b.disabled = true;
+    try {
+      await api('bind', { name: name });
+      await loadMe();
+      toast('綁定成功：' + name);
+      go('tasks');
+    } catch (e) { toast(e.message); b.disabled = false; }
+  });
+}
+
+/* ---------- 啟動 ---------- */
+(async function init() {
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    state.view = getView();
+    await loadMe();
+    render();
+  } catch (e) { showError(e); }
+})();
+</script>
+</body>
+</html>
